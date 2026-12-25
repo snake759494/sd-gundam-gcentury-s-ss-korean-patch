@@ -1,15 +1,17 @@
-# 오프닝 동영상에 한글 자막 넣기: 자막이 있는 GOP(5프레임)만 다시 압축. 결과 work/krd/OP1.CPK
+# 동영상에 한글 자막 넣기: 자막이 있는 GOP 만 다시 압축. movie.py [OP1|ED1] → work/krd/OP1.CPK, ED1.CPK
 import av,numpy as np,struct,sys
 from fractions import Fraction
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 SUB=[(458,475,'건담'),(550,567,'Z건담  /  ZZ건담'),(643,660,'마스터 건담'),(731,748,'갓 건담'),(816,831,'V2건담'),(868,884,'ν건담  /  건담 F91'),(955,970,'건담 덴드로비움'),(1136,1152,'윙 건담 제로  /  건담 더블엑스'),(1262,1333,'SD건담 G센추리 S')]
-b=open('work/fs/CG/OP1.CPK','rb').read(); H,=struct.unpack('>I',b[4:8]); n,=struct.unpack('>I',b[60:64])
+NAME=sys.argv[1] if len(sys.argv)>1 else 'OP1'; SRC=f'work/fs/CG/{NAME}.CPK'; OUT=f'work/krd/{NAME}.CPK'
+if NAME=='ED1': SUB=[(790,942,'끝')]
+b=open(SRC,'rb').read(); H,=struct.unpack('>I',b[4:8]); n,=struct.unpack('>I',b[60:64])
 S=[list(struct.unpack('>4I',b[64+i*16:80+i*16])) for i in range(n)]; D=[b[H+o:H+o+z] for o,z,_,_ in S]; V=[i for i,s in enumerate(S) if s[2]!=0xffffffff]
-c=av.open('work/fs/CG/OP1.CPK',format='film_cpk'); F=[f.to_ndarray(format='rgb24') for f in c.decode(video=0)]
-for i in range(1290,len(F)):
+c=av.open(SRC,format='film_cpk'); F=[f.to_ndarray(format='rgb24') for f in c.decode(video=0)]
+for i in range(1290,len(F) if NAME=='OP1' else 0):
     if np.abs(F[i].astype(int)-F[1300]).mean()<3: F[i]=F[1300]   # 멈춘 로고 화면은 같은 그림으로(용량 절약)
 def draw(a,s,light):
-    k=4; f=ImageFont.truetype('SeoulHangangEB.ttf',15*k); m=Image.new('L',(320*k,224*k)); d=ImageDraw.Draw(m); w=d.textlength(s,font=f); d.text(((320*k-w)/2,(204 if light else 196)*k-8*k),s,255,font=f)
+    k=4; f=ImageFont.truetype('SeoulHangangEB.ttf',15*k); m=Image.new('L',(320*k,224*k)); d=ImageDraw.Draw(m); w=d.textlength(s,font=f); d.text(((320*k-w)/2,(134 if NAME=='ED1' else 204 if light else 196)*k-8*k),s,255,font=f)
     o=np.asarray(m.filter(ImageFilter.MaxFilter(9)).resize((320,224),Image.BOX),float)[...,None]/255; t=np.asarray(m.resize((320,224),Image.BOX),float)[...,None]/255
     r=a*(1-o)+np.array((24,30,90.))*o; return (r*(1-t)+np.array((255,255,255.))*t).round().astype(np.uint8)
 def fit(p,key):   # 새턴 재생기는 모든 덩어리가 4바이트 단위여야 한다
@@ -39,8 +41,8 @@ for a,z,s in SUB:
 o=0; st=bytearray(b[:H]); body=[]
 for i in range(n):
     x=new.get(i,D[i]); st[64+i*16:76+i*16]=struct.pack('>3I',o,len(x),S[i][2]); body.append(x); o+=len(x)
-r=bytes(st)+b''.join(body); assert len(r)<=len(b),(len(r),len(b)); open('work/krd/OP1.CPK','wb').write(r+bytes(len(b)-len(r)))
+r=bytes(st)+b''.join(body); assert len(r)<=len(b),(len(r),len(b)); open(OUT,'wb').write(r+bytes(len(b)-len(r)))
 
 # 다시 풀어서 원본(자막 없는 곳)과 비교
-c=av.open('work/krd/OP1.CPK',format='film_cpk'); G=[f.to_ndarray(format='rgb24') for f in c.decode(video=0)]; assert len(G)==len(F)
+c=av.open(OUT,format='film_cpk'); G=[f.to_ndarray(format='rgb24') for f in c.decode(video=0)]; assert len(G)==len(F)
 print('확인: 바뀐 프레임 최대 오차',max(np.abs(F[i][:170].astype(int)-G[i][:170]).mean() for i in range(len(F))),'최대 크기',max(len(x) for x in new.values()))

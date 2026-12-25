@@ -733,7 +733,13 @@ lb:
  dt r3
  bf lr
  add #48,r8
- dt r10
+ add #-1,r10
+ mov r10,r0
+ cmp/eq #NX,r0
+ bf lx
+ mov.l =EXT,r9
+lx:
+ tst r10,r10
  bf lg
 ; 색·군·특 한 글자 코드 (16x13)
  mov.l =SPEC,r10

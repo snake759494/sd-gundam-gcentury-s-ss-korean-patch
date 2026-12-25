@@ -12,9 +12,9 @@
 - (화면 검사용) `work/emu/core/yabause_libretro.dll`
 
 ## 순서
-1. `python src/movie.py` — 오프닝 자막
+1. `python src/movie.py OP1`, `python src/movie.py ED1` — 오프닝·엔딩 자막
 2. `python src/build.py work/krd/out.bin` → 결과 MD5가 README와 같아야 합니다.
-3. `xdelta3 -e -0 -S none -f -s "SD Gundam - GCentury S (Japan) (Track 01).bin" work/krd/out.bin SD_Gundam_GCentury_S_SS_KO_v1.0.xdelta`
+3. `xdelta3 -e -0 -S none -f -s "SD Gundam - GCentury S (Japan) (Track 01).bin" work/krd/out.bin SD_Gundam_GCentury_S_SS_KO_v1.1.xdelta`
 
 글꼴 판이나 Pillow·PyAV 판이 다르면 그림이 조금 달라져 MD5가 다를 수 있습니다.
 

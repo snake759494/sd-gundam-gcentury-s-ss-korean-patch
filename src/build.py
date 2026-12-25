@@ -18,7 +18,8 @@ def put(a,x): b[a-B:a-B+len(x)]=x
 def p32(a,v): put(a,struct.pack('>I',v))
 def p16(a,v): put(a,struct.pack('>H',v&0xffff))
 # ---------- 번역 읽기
-NM={};PT={}   # 주소→한글, 주소→포인터 위치
+BIGE='청적녹황군연합승리조건사령관본거지결정취소전멸유닛점령상황표이동성능름정렬순격자켬끔출턴인원대컨트롤러음악편시간초무제한효과나가기집화우움'   # 두 배 크기로 나오는 라벨 글자
+ENG={}; NM={};PT={}   # 주소→한글, 주소→포인터 위치
 for l in open('kr/names_addr.txt',encoding='utf8'):
     if l[0]=='#': continue
     k,_,t=l.rstrip('\n').partition('|'); x,_,q=k.partition(':'); x=int(x,16)
@@ -28,6 +29,57 @@ for l in open('kr/names_addr.txt',encoding='utf8'):
 for a in range(0x609ac18,0x609ac48,4): NM[a]=' '+NM[a]
 for l in open('kr/extra.txt',encoding='utf8'):
     if l[0]!='#': a,t=l.rstrip('\n').split('|'); a=[int(x,16) for x in a.split(',')]; NM[i32(a[0])]=t; PT[i32(a[0])]=a
+# 영어 라벨. <낱말> 은 좁은 칸용으로 직접 그린 글자(8점 칸에 이어서 나눠 담음)
+SQ={'우주세기':'''.###..#####..#.#.####.#
+#...#...#....#.#.#..#.#
+#...#..#.#...###.#..#.#
+.###..#...#.#.##.#.#..#
+............#.##.#.#..#
+#####.#####....#.##...#
+..#.....#......#.#....#
+..#.....#......#.#....#''','뉴타입':'''#.....###.#..#..#
+#.....#...#.#.#.#
+#####.###.###.#.#
+......#...#.#.#.#
+#####.###.#..#..#
+.#.#......#......
+.#.#......#..#..#
+.#.#......#..####
+.............#..#
+.............####''','에너지':'''.#..#.#.#...#.####.#
+#.#.#.#.#...#...#..#
+#.###.#.#.###...#..#
+#.#.#.#.#...#..#.#.#
+.#..#.#.###.#.#..#.#
+....#.#.....#......#
+....#.#.....#......#
+....#.#.....#......#''','기체':'''###.#..#...#.#
+..#.#.###..#.#
+..#.#..#.###.#
+.#..#.#.#..#.#
+#...#.#..#.#.#
+....#......#.#
+....#......#.#''','전함':'''###..#..#...#.
+.#..##.###..#.
+.#...#..#...##
+#.#..#.#.#..#.
+.....#..#...#.
+#...........#.
+#......######.
+#......#....#.
+######.######.'''}
+SG={}; SW={}
+for w,m in SQ.items():
+    m=m.split('\n'); n=(max(map(len,m))+7)//8; g=np.zeros((12,n*8),np.uint8)
+    for y,l in enumerate(m): g[y+11-len(m),:len(l)]=[c=='#' for c in l]
+    k=[chr(0xbd80+0x35+len(SG)+i) for i in range(n)]; SW[w]=''.join(k); SG.update({c:g[:,i*8:i*8+8] for i,c in enumerate(k)})
+for l in open('kr/eng.txt',encoding='utf8'):
+    if l[0]!='#':
+        a,t=l.rstrip('\n').split('|'); a=int(a,16); k=struct.pack('>I',a); q=[]; o=OB.find(k)
+        while o>=0:
+            if o%4==0: q.append(o+B)
+            o=OB.find(k,o+1)
+        t=re.sub('<(.*?)>',lambda m:SW[m[1]],t); assert q and a not in NM,hex(a); NM[a]=t; PT[a]=q; ENG[a]=t
 TALK={int(l[:6],16)+B:l.rstrip('\n').split('|',1)[1] for l in open('kr/talk.txt',encoding='utf8') if '|' in l}
 SCE={}
 for x in 'abc':
@@ -47,7 +99,8 @@ for l in open('kr/msg.txt',encoding='utf8'):
     elif sec=='sys': a,t=l.split('|',1); MSG[('Y',int(a,16))]=t
 CP={'609ad20','609ad1c','609ad18','609ad14','609ad10','609ad0c','609ad08','609ad04','609ad00'}
 # ---------- 글자 배정
-nmset=sorted(set(HG(''.join(NM.values()))+list('청적녹황군특')))
+nmset=sorted(set(HG(''.join(t for a,t in NM.items() if a not in ENG))+list('청적녹황군특'))); N8=len(nmset)   # 라벨에만 쓰는 글자는 뒤에(8x8 글꼴·이름 입력판 없음)
+nmset+=sorted(set(HG(''.join(ENG.values())+BIGE))-set(nmset))
 al=set(HG(''.join(TALK.values())+''.join(SCE.values())+''.join(MSG.values())))
 SY=nmset+sorted(al-set(nmset)); N12=len(nmset)
 half=set(c for t in list(TALK.values())+[t.replace('/','') for t in SCE.values()]+[t for k,t in MSG.items()] for c in t if not '가'<=c<='힣')|set('/')
@@ -108,21 +161,22 @@ FILES['CG/SCETXT.DAT']=sc
 # ---------- 0.BIN 후크
 S0=0x6068380; END=0x606cc30
 d={'TEXK':0x6098808+(0x362+0xA5)*4,'TEX':0x591,'TEXA':0x6098808+0x591*4,'F12':0x206000,'N12':N12}
-d['F8']=0x206000+N12*12; d['CACHE']=d['F8']+N12*8; NS=56; d['NS']=NS; d['CACHE']=(d['CACHE']+3)&~3; d['MAGP']=d['CACHE']+NS*2+4; d['MAGIC']=0x4b524731
+d['F8']=0x206000+N12*12; NS=56; d['NS']=NS; d['CACHE']=S0; d['F8']=0x206000+N8*12; d['MAGP']=(d['F8']+N8*8+3)&~3; NX=N12-N8; d['NX']=NX; d['EXT']=S0; d['MAGIC']=0x4b524731
 assert d['MAGP']+4<=0x208000,hex(d['MAGP'])
 for i,c in enumerate('청적녹황군특'): d[f'S{i}']=nmset.index(c)*12
-BIG=sorted({nmset.index(c) for a in NM if 0x609ac18<=a<0x609b060 for c in HG(NM[a])}); d['NBIG']=len(BIG)+5; d['TEXB']=0x591+N12; d['TEXBA']=0x6098808+d['TEXB']*4; assert len(BIG)<=99
+BIG=sorted({nmset.index(c) for c in BIGE}); d['NBIG']=len(BIG)+5; d['TEXB']=0x591+N12; d['TEXBA']=0x6098808+d['TEXB']*4; assert len(BIG)<=99
 d['BIGT']=S0; K0=16+142; NSB=50; d['NSB']=NSB; d['TEXS']=0x6098808+(0x487+K0)*4   # 지도 글꼴의 빈 칸 = 큰 이름 저장소
-code,LB=asm(open('src/hook.s',encoding='utf8').read(),S0,d); d['BIGT']=S0+len(code)
-code,LB=asm(open('src/hook.s',encoding='utf8').read(),S0,d); code+=struct.pack(f'>{len(BIG)+1}h',*BIG,-1); free=S0+len(code)
-free=(free+3)&~3
+code,LB=asm(open('src/hook.s',encoding='utf8').read(),S0,d); d['BIGT']=S0+len(code); d['CACHE']=(d['BIGT']+len(BIG)*2+2+3)&~3; d['EXT']=d['CACHE']+NS*2+4
+code,LB=asm(open('src/hook.s',encoding='utf8').read(),S0,d); code+=struct.pack(f'>{len(BIG)+1}h',*BIG,-1); free=d['CACHE']; assert free>=S0+len(code); EXT=d['EXT']; assert EXT==free+NS*2+4; free=(EXT+NX*12+3)&~3
 def btn(c):   # 무기 단추 글자(굵게)
     g=glyph('g11',c,16,12,0,0); g[:,1:]|=g[:,:-1].copy(); return g
 # 글꼴 자료 8KB
-data=bytearray(8192)
+data=bytearray(8192); xt=b''
 for i,c in enumerate(nmset):
-    g=glyph('c12',c,8,12,0,0); data[i*12:i*12+12]=np.packbits(g,1).tobytes()
-    g=glyph('g7',c,8,8,0,0); o=N12*12+i*8; data[o:o+8]=np.packbits(g,1).tobytes()
+    g=SG[c] if c in SG else glyph('c12',c,8,12,0,0); g=np.packbits(g,1).tobytes()
+    if i>=N8: xt+=g; continue
+    data[i*12:i*12+12]=g
+    g=glyph('g7',c,8,8,0,0); o=N8*12+i*8; data[o:o+8]=np.packbits(g,1).tobytes()
 struct.pack_into('>I',data,d['MAGP']-0x206000,d['MAGIC'])
 uf=bytearray(open('work/fs/SYS/UFONT.DAT','rb').read()); uf[7*2048:11*2048]=data
 bd=b''.join(np.packbits(glyph('g11',nmset[k],16,12,2,0),1).tobytes() for k in BIG)+b''.join(np.packbits(btn(c),1).tobytes() for c in 'BCAZ')+bytes(24); uf[11*2048:11*2048+len(bd)]=bd; FILES['SYS/UFONT.DAT']=uf
@@ -138,11 +192,11 @@ put(0x6097d1c+0xA5*8,struct.pack('>4H',0,0,8,12))
 for c in range(0xA6,0xA6+NS): put(0x6097d1c+c*8+4,struct.pack('>HH',8,8))
 # ---------- 이름 입력(한글 5쪽) · 640폭 콘솔 글자
 KN=lambda i:int.from_bytes(lin(L0+63+i),'big')
-assert N12<=5*85
-d2=dict(KEYP=0x60c3294,LMASK=8,RMASK=0x80,PGV=0x604fba0-16,TBL=0x60a2cec,ENDC=KN(N12))
+assert N8<=5*85
+d2=dict(KEYP=0x60c3294,LMASK=8,RMASK=0x80,PGV=0x604fba0-16,TBL=0x60a2cec,ENDC=KN(N8))
 c3,L3=asm(open('src/hook3.s',encoding='utf8').read(),0x604fbac,d2); assert len(c3)<=104,len(c3); put(0x604fbac,c3)
 d2['fill']=L3['fill']; c2,L2=asm(open('src/hook2.s',encoding='utf8').read(),0x604fb30,d2); assert len(c2)<=96,len(c2); put(0x604fb30,c2)
-put(0x604fba0-16,struct.pack('>I5H2x',0,*[KN(i*85) if i*85<N12 else KN(N12) for i in range(5)]))
+put(0x604fba0-16,struct.pack('>I5H2x',0,*[KN(i*85) if i*85<N8 else KN(N8) for i in range(5)]))
 for i in range(85): p16(0x60a2cec+i*2,KN(i))
 p16(0x60a2cec+(6*17+16)*2,0x2000)
 patch(0x6062768,0x6064470,L2['nmp'])
@@ -150,6 +204,12 @@ for a in (0x6026ca0,0x601a478,0x603442c): patch(a,0x605057c,L3['w2x'])
 def ops(a,old,new): assert OB[a-B:a-B+len(old)//2].hex()==old,(hex(a),OB[a-B:a-B+len(old)//2].hex()); put(a,bytes.fromhex(new))
 ops(0x606279a,'7122611c31668d03','0009611c21188d03')
 ops(0x6062658,'6180611c31508d0462736180611c31608b02','716ce20a312689076273'+'0009'*4)
+ops(0x601a374,'61837104','8484610c'); ops(0x601a380,'2e316110','73062e31'); ops(0x601a386,'611c','0009')   # 저장 목록 연도 숫자 여섯 점 오른쪽
+ops(0x601a286,'7310','7308')   # 저장 목록 연도 라벨 왼쪽으로
+ops(0x60342dc,'710c','7104')   # 연도 라벨 왼쪽으로
+ops(0x603431c,'712c','7138')   # 연도 숫자 두 점 오른쪽
+assert i32(0x6060510)>>16==0xc4; p16(0x6060510,0xd0)   # 뉴타입 숫자
+assert i32(0x60607b4)==0xe80108; p16(0x60607b4,0xea); p16(0x60607b6,0x10f)   # 유닛표 에너지·추진 라벨과 숫자
 ops(0x605867c,'a500','2f00'); ops(0x60587c4,'73cc','73bc'); assert 0x6cee0+N12*48+6*104+(len(BIG)+5)*96<=0x74000
 ops(0x6062460,'e102','e101'); ops(0x6062490,'e402','e401')
 p16(0x605072a,-0x9440); p16(0x6050612,0xe100|62); p16(0x605061c,9)   # 그림은 16칸 그대로
@@ -173,7 +233,8 @@ def place_all():
         for p in REQ[s]: p32(p,free+o)
     left=END-free-len(blob); print('문자열',len(blob),'남음',left); assert left>=0
     put(free,blob); free+=len(blob)
-put(S0,b'\0'*(END-S0)); put(S0,code)
+put(S0,b'\0'*(END-S0)); put(S0,code); put(EXT,xt)
+exec(open('src/staff.py',encoding='utf8').read())
 TP=list(range(0x60ab4c8,0x60ab8c4,4))+[0x60ab8c4]; bad=[]
 for p in TP:
     a=i32(p); t=TALK.get(a,TALK.get(a-1))
