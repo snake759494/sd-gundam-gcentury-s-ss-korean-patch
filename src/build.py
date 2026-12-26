@@ -99,7 +99,7 @@ for l in open('kr/msg.txt',encoding='utf8'):
     elif sec=='sys': a,t=l.split('|',1); MSG[('Y',int(a,16))]=t
 CP={'609ad20','609ad1c','609ad18','609ad14','609ad10','609ad0c','609ad08','609ad04','609ad00'}
 # ---------- 글자 배정
-nmset=sorted(set(HG(''.join(t for a,t in NM.items() if a not in ENG))+list('청적녹황군특'))); N8=len(nmset)   # 라벨에만 쓰는 글자는 뒤에(8x8 글꼴·이름 입력판 없음)
+nmset=sorted(set(HG(''.join(t for a,t in NM.items() if a not in ENG))+list('청적녹황군특납'))); N8=len(nmset)   # 라벨에만 쓰는 글자는 뒤에(8x8 글꼴·이름 입력판 없음)
 nmset+=sorted(set(HG(''.join(ENG.values())+BIGE))-set(nmset))
 al=set(HG(''.join(TALK.values())+''.join(SCE.values())+''.join(MSG.values())))
 SY=nmset+sorted(al-set(nmset)); N12=len(nmset)
@@ -164,6 +164,11 @@ d={'TEXK':0x6098808+(0x362+0xA5)*4,'TEX':0x591,'TEXA':0x6098808+0x591*4,'F12':0x
 d['F8']=0x206000+N12*12; NS=56; d['NS']=NS; d['CACHE']=S0; d['F8']=0x206000+N8*12; d['MAGP']=(d['F8']+N8*8+3)&~3; NX=N12-N8; d['NX']=NX; d['EXT']=S0; d['MAGIC']=0x4b524731
 assert d['MAGP']+4<=0x208000,hex(d['MAGP'])
 for i,c in enumerate('청적녹황군특'): d[f'S{i}']=nmset.index(c)*12
+SGN=[(p+' '+q) for q in ('격납고','공장') for p in ('기체','전함')]   # 지도 격납고·공장 간판
+assert not [c for c in HG(''.join(SGN)) if c not in nmset[:N8]],[c for c in HG(''.join(SGN)) if c not in nmset[:N8]]
+for i,t in enumerate(SGN):
+    e=encN(t).ljust(12,b'\0'); assert len(e)==12
+    for j in range(6): d[f'G{i}{j}']=int.from_bytes(e[j*2:j*2+2],'big')
 BIG=sorted({nmset.index(c) for c in BIGE}); d['NBIG']=len(BIG)+5; d['TEXB']=0x591+N12; d['TEXBA']=0x6098808+d['TEXB']*4; assert len(BIG)<=99
 d['BIGT']=S0; K0=16+142; NSB=50; d['NSB']=NSB; d['TEXS']=0x6098808+(0x487+K0)*4   # 지도 글꼴의 빈 칸 = 큰 이름 저장소
 code,LB=asm(open('src/hook.s',encoding='utf8').read(),S0,d); d['BIGT']=S0+len(code); d['CACHE']=(d['BIGT']+len(BIG)*2+2+3)&~3; d['EXT']=d['CACHE']+NS*2+4
@@ -187,9 +192,11 @@ patch(0x604fa2c,0x604f838,LB['fbx']); patch(0x606da90,0x606dc74,LB['kpS']); patc
 patch(0x6018d38,0x6096826,LB['hwid']); put(0x6018c44,bytes.fromhex('d13c410b0009a0240009'))   # 전투 화면 오른쪽 이름 폭
 def jump(a,t):
     assert a%4==0; put(a,bytes.fromhex('d101412b00090009'.replace(' ',''))+struct.pack('>I',t))
+for q in (0x606f7cc,0x606fa4c): patch(q,0x606d7e8,LB['sgn'])
 jump(0x604fba0,LB['wid']); jump(0x604fb24,LB['widb']); jump(0x605e5d8,LB['load'])
 put(0x6097d1c+0xA5*8,struct.pack('>4H',0,0,8,12))
 for c in range(0xA6,0xA6+NS): put(0x6097d1c+c*8+4,struct.pack('>HH',8,8))
+for c in range(0x7f,0x83): put(0x6097d1c+c*8+4,struct.pack('>HH',8,8))   # 안 쓰는 한자 칸을 줄여 늘어난 라벨만큼 자리를 되돌림(안 하면 뒤의 '턴 종료' 판 그림이 깨짐)
 # ---------- 이름 입력(한글 5쪽) · 640폭 콘솔 글자
 KN=lambda i:int.from_bytes(lin(L0+63+i),'big')
 assert N8<=5*85

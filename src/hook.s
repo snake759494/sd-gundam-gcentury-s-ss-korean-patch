@@ -414,6 +414,43 @@ zz:
  rts
  mov r5,r0
  .pool
+; --- 격납고·공장 간판: MS/WS DOCK·FACTORY 를 한 글자씩 찍던 것을 한글 이름 글꼴로
+sgn:
+ mov.l =0x606f554,r1
+ mov r4,r0
+ sub r1,r0
+ cmp/eq #0,r0
+ bt sg1
+ cmp/eq #16,r0
+ bt sg1
+ cmp/eq #48,r0
+ bf sg9
+sg1:
+ mov sp,r1
+ add #4,r1
+ mov.l @r1,r0
+ mov #0,r1
+ cmp/eq #70,r0
+ bf sg2
+ mov #24,r1
+sg2:
+ mov r7,r0
+ cmp/eq #77,r0
+ bt sg3
+ add #12,r1
+sg3:
+ mov.l =SIGN,r7
+ add r1,r7
+ mov.l =SIGF,r4
+sg9:
+ mov.l =0x606d7e8,r1
+ jmp @r1
+ nop
+ .pool
+SIGN:
+ .word G00,G01,G02,G03,G04,G05,G10,G11,G12,G13,G14,G15,G20,G21,G22,G23,G24,G25,G30,G31,G32,G33,G34,G35
+SIGF:
+ .word 0xc25,0x5300
 ; --- 지도 정보 풍선(606d7e8 의 %S / %s)의 이름을 8x8 소형으로
 kpS:
  sts pr,r0
@@ -694,6 +731,10 @@ load:
  mov.l =MAGIC,r2
  cmp/eq r1,r2
  bt have
+ mov.l =0x60a24f0,r4
+ mov.l =0x6042b74,r1
+ jsr @r1
+ nop
  mov.l =0x60a2504,r4
  mov #7,r5
  mov.l =F12,r6
@@ -789,6 +830,10 @@ spe:
 ; 큰 글자(12x12, 16칸 텍스처)
  mov.l =0x60dc678,r9
  mov.l @r9,r9
+ mov.l =0x60a24f0,r4
+ mov.l =0x6042b74,r1
+ jsr @r1
+ nop
  mov.l =0x60a2504,r4
  mov #11,r5
  mov r9,r6

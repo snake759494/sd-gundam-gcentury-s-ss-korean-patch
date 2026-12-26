@@ -2,6 +2,8 @@
 
 세가새턴 일본판 **SD건담 G센추리 S (SDガンダム GCENTURY S, 반다이 1998)** 비공식 한국어 패치입니다. 이 저장소에는 제작 도구와 번역, 기술 문서만 있고, 패치 파일(xdelta)은 [Releases](../../releases)에서 받을 수 있습니다. 게임 원본과 일본어 원문은 포함하지 않습니다. 모든 문장은 직접 번역했습니다.
 
+**v1.2에서는 저장 데이터가 있을 때 「불러오기」에서 게임이 멈추던 문제를 고쳤습니다. 이전 판을 쓰시는 분은 꼭 바꿔 주세요.**
+
 ![타이틀](docs/images/01_title.png)
 
 ## 게임 소개
@@ -16,9 +18,9 @@
 ## 적용 방법
 1. 아래 해시와 일치하는 **원본 `SD Gundam - GCentury S (Japan) (Track 01).bin`**을 준비합니다. 파일명이 달라도 내용이 같으면 됩니다.
    - PowerShell: `Get-FileHash -Algorithm MD5 -LiteralPath '.\SD Gundam - GCentury S (Japan) (Track 01).bin'`
-2. xdeltaUI 같은 도구로 원본 Track 01에 `SD_Gundam_GCentury_S_SS_KO_v1.1.xdelta`를 적용합니다. (Patch = xdelta, Source File = 원본 Track 01, Output File = `SD Gundam - GCentury S (Korean) (Track 01).bin`)
-   - 명령줄: `xdelta3 -d -s "SD Gundam - GCentury S (Japan) (Track 01).bin" SD_Gundam_GCentury_S_SS_KO_v1.1.xdelta "SD Gundam - GCentury S (Korean) (Track 01).bin"`
-3. Track 02~27(음악 트랙)은 바뀌지 않으므로 원본 그대로 씁니다. 릴리즈의 `SD_Gundam_GCentury_S_SS_KO_v1.1.cue`를 같은 폴더에 두고 이 파일을 에뮬레이터에서 엽니다. (한글판 Track 01과 원본 Track 02~27을 가리키는 텍스트 파일입니다)
+2. xdeltaUI 같은 도구로 원본 Track 01에 `SD_Gundam_GCentury_S_SS_KO_v1.2.xdelta`를 적용합니다. (Patch = xdelta, Source File = 원본 Track 01, Output File = `SD Gundam - GCentury S (Korean) (Track 01).bin`)
+   - 명령줄: `xdelta3 -d -s "SD Gundam - GCentury S (Japan) (Track 01).bin" SD_Gundam_GCentury_S_SS_KO_v1.2.xdelta "SD Gundam - GCentury S (Korean) (Track 01).bin"`
+3. Track 02~27(음악 트랙)은 바뀌지 않으므로 원본 그대로 씁니다. 릴리즈의 `SD_Gundam_GCentury_S_SS_KO_v1.2.cue`를 같은 폴더에 두고 이 파일을 에뮬레이터에서 엽니다. (한글판 Track 01과 원본 Track 02~27을 가리키는 텍스트 파일입니다)
 
 | 항목 | 값 |
 | --- | --- |
@@ -28,11 +30,11 @@
 | 원본 Track 01 MD5 | `d71008c770156c5d2da7740919d99b0c` |
 | 원본 Track 01 SHA-1 | `fecbf8ca5a41c6e3fb1717e6a8db8182cd15fbdf` |
 | 원본 Track 01 SHA-256 | `b466d208defe8493873d1f5d26a51e17650e5e8199eaa241561deaa8a4cc0822` |
-| xdelta 크기 | 5,104,478 바이트 |
-| xdelta SHA-256 | `2a65d4f7c36ddddbf6c456406fd66db6942b349b56a80c55aeba3d21047304ef` |
+| xdelta 크기 | 5,105,067 바이트 |
+| xdelta SHA-256 | `d5e98ee911b233afcd3f5d02a4a106b6719c4447ece4efa4ada278c1c0996ac5` |
 | 결과 Track 01 크기 | 194,588,016 바이트 |
-| 결과 Track 01 MD5 | `132a087a6b3da602670bc5152a45b8f4` |
-| 결과 Track 01 SHA-256 | `54138df9f3ccc03a98cd8e8f271069b413949289974ee1a6e5ec251030a93040` |
+| 결과 Track 01 MD5 | `d0488616034aff2ad5e9c555014ada34` |
+| 결과 Track 01 SHA-256 | `d1926fa801426c90c4f0735b8f7231d79accb200c24f8c5d28ef407b064a7b81` |
 
 ## 주의
 - 원본이나 **v1.0에서 만든 상태저장(세이브 스테이트)**은 쓰지 말고 한글판에서 새로 시작하세요.
@@ -58,7 +60,7 @@
 
 ## 검증 범위
 yabause 코어를 화면 없이 구동해 확인했습니다. 자동 조작 도구를 함께 썼습니다.
-- 시나리오 39개를 **모두 게임 안에서 열어** 제목·도입 글·첫 턴을 여러 차례 확인했고, 청군·적군 승리 화면 78개도 모두 띄워 보았습니다. 승리 화면은 메모리 값을 **고쳐서** 바로 이기게 한 것이며, 끝까지 직접 싸워 이긴 것은 아닙니다. 78개 승리 화면은 v1.0에서 확인했고, v1.1에서는 글자 그림까지 비교해 그대로인 것을 확인한 뒤 바뀐 글만 다시 띄워 보았습니다.
+- 시나리오 39개를 **모두 게임 안에서 열어** 제목·도입 글·첫 턴을 여러 차례 확인했고, 청군·적군 승리 화면 78개도 모두 띄워 보았습니다. 승리 화면은 메모리 값을 **고쳐서** 바로 이기게 한 것이며, 끝까지 직접 싸워 이긴 것은 아닙니다. 78개 승리 화면은 v1.0에서 확인했고, v1.1에서는 글자 그림까지 비교해 그대로인 것을 확인한 뒤 바뀐 글만 다시 띄워 보았습니다. v1.2에서는 저장과 불러오기(시나리오·월드, 초기 화면과 지도), 연호별 저장 목록, 격납고·공장 간판, 안내창 29종, 센추리 1~8·16스테이지 클리어, 스태프롤, 엔딩, 이름 입력을 다시 확인했습니다.
 - 센추리 모드도 같은 방법으로 8스테이지까지 이어서 깨고 스태프롤과 타이틀 복귀까지 확인했습니다. 16스테이지를 마치면 나오는 엔딩 동영상은 스테이지 번호를 고쳐서 확인했습니다.
 - 실제 턴 진행은 센추리 모드 1스테이지에서 여러 턴 동안 확인했습니다(점령·수용·생산·전투·대사).
 - 조건을 맞추기 어려운 안내창(콜로니 낙하, 핵로켓, 강하, 발사 등)은 문구를 강제로 띄워 확인했습니다.

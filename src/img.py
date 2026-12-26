@@ -135,15 +135,19 @@ if pal(f,t0)[HI].sum()<pal(f,t0)[LO].sum(): HI,LO=LO,HI
 TB={}
 def lab(c,s,x,y,w,hi=None,lo=None):
     D[y:y+8,x:x+w]=0
-    for i,ch in enumerate(s):
-        m=glyph('g7',ch,8,8,0,0); u=np.zeros_like(m); u[1:]=m[:-1]; D[y:y+8,x+i*8:x+i*8+8][(u>0)&(m==0)]=lo or LO; D[y:y+8,x+i*8:x+i*8+8][m>0]=hi or HI
+    G=[glyph('g7',ch,8,8,0,0) for ch in s]
+    if w==13: M=np.hstack([np.delete(G[0],3,1)[:,:6],G[1][:,:7]])   # 13폭: 앞 글자의 4번째 세로줄을 빼서 한 점 간격으로 붙임
+    else: M=np.hstack(G)
+    u=np.zeros_like(M); u[1:]=M[:-1]; r=D[y:y+8,x:x+M.shape[1]]; r[(u>0)&(M==0)]=lo or LO; r[M>0]=hi or HI
     b[0x6097d1c-B+c*8:0x6097d1c-B+c*8+8]=struct.pack('>4H',x,y,w,8)
 A=[int(k) for k,_ in Counter(O[113:119,112:128].ravel().tolist()).most_common(3) if k]; A.sort(key=lambda k:-int(pal(f,t0)[k].sum()))
 for c,s,x in ((0,'점수',0),(1,'자금',16),(2,'수입',32),(3,'기술',48),(4,'기체',64),(5,'전함',80),(8,'레벨',96),(9,'에이스',200),(0xa,'에너지',128),(0xb,'추진',144),(0xc,'기보',160),(0xd,'전보',176),(0xe,'가능',112)):
     if c==9: lab(c,s,136,104,24,A[0],A[1] if len(A)>1 else None)
-    elif c==0xa: lab(c,s,184,104,24)
-    else: lab(c,s,x,112,16)
-lab(0x115,'뉴타입',160,104,24)
+    elif c==0xe: lab(c,s,160,104,16)
+    elif c==0xa: lab(c,s,112,112,24)   # (176~207,80~111)은 화살표 커서 그림이라 비워 둠
+    else: lab(c,s,x,112,13 if c in (4,5) else 16)   # 기체·전함은 원본 폭 13(뒤 숫자가 테두리에 닿지 않게)
+lab(0x115,'뉴타입',192,112,24)
+assert bytes(b[0x6065be7-B:0x6065bea-B])==b'\x0b\x0b%'; put(0x6065be8,b'\r'); put(0x6065bfb,b' '); assert bytes(b[0x6065c09-B:0x6065c0d-B])==b'\x0b\t\t%',bytes(b[0x6065bf8-B:0x6065c10-B]); put(0x6065c0b,b'%d\0\0')   # 말풍선: 세 글자 라벨만큼 숫자를 왼쪽으로
 for x,w,s in ((216,16,'업'),(232,23,'다운')):
     r=D[0:16,x:x+w]; PF=pal(f,t0).astype(int); red=PF[r][...,0]-PF[r][...,1]>90; wt=int(max(np.unique(r[(r>0)&~red]),key=lambda k:PF[k].sum())); dk=int(min(np.unique(r[(r>0)&~red]),key=lambda k:PF[k].sum()))
     rd_=int(Counter(r[red].tolist()).most_common(1)[0][0]); r[:]=0; c=w//2
